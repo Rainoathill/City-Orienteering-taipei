@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>終極城市定向盲盒 X10 (支援 Garmin GPX)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        h1 { color: #ff6b6b; }
+        .btn {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .btn:hover { background-color: #ff4757; transform: scale(1.05); }
+        
+        /* Garmin 專屬藍色按鈕 */
+        .btn-garmin {
+            background-color: #007cc3;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 15px;
+            font-weight: bold;
+            display: none; /* 初始隱藏，抽籤後顯示 */
+            width: 100%;
+        }
+        .btn-garmin:hover { background-color: #005a8f; }
+
+        .route-card {
+            text-align: left;
+            background: #fdfbfb;
+            padding: 20px;
+            border-left: 5px solid #ff6b6b;
+            border-radius: 5px;
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .point {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ccc;
+        }
+        .point:last-child { border-bottom: none; }
+        .title { font-weight: bold; color: #2f3542; font-size: 1.1em; }
+        .desc { font-size: 0.9em; color: #747d8c; margin-top: 5px; }
+        .breakfast { color: #eccc68; font-weight: bold; font-size: 1.1em; background: #333; padding: 10px; border-radius: 5px; margin-top: 15px;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎲 終極城市定向盲盒</h1>
+    <p>老大，專屬你的訓練路線生成器！點擊按鈕抽出今日挑戰。</p>
+    <button class="btn" onclick="generateRoute()">一鍵抽出今日挑戰</button>
+    
+    <div id="routeDisplay" class="route-card">
+        </div>
+    
+    <button id="garminBtn" class="btn-garmin" onclick="downloadGPX()">💾 下載 GPX 路線檔 (匯入 Garmin)</button>
+</div>
+
+<script>
+    // 加入經緯度 (lat, lon) 以便產生 GPX 軌跡。起點統一為大安森林公園。
+    let currentRoute = null; // 紀錄當前抽到的路線
+
+    const routes = [
+        {
+            name: "經典西區時光機",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：中正紀念堂", desc: "純白牌樓合影。", lat: 25.0347, lon: 121.5218 },
+                { title: "📸 Check Point 2：台北府城北門", desc: "清代城門古蹟。", lat: 25.0478, lon: 121.5115 },
+                { title: "📸 Check Point 3：大稻埕碼頭廣場", desc: "淡水河畔微風。", lat: 25.0569, lon: 121.5065 },
+                { title: "📸 Check Point 4：大龍峒保安宮", desc: "精緻廟宇藝術。", lat: 25.0731, lon: 121.5150 }
+            ],
+            breakfast: "🍳 終點推薦：重慶豆漿炸蛋餅"
+        },
+        {
+            name: "東區文青與鐵道",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：國父紀念館", desc: "宏偉建築體。", lat: 25.0396, lon: 121.5602 },
+                { title: "📸 Check Point 2：松山文創園區", desc: "舊菸廠時光。", lat: 25.0440, lon: 121.5613 },
+                { title: "📸 Check Point 3：台北機廠", desc: "鐵道工業風。", lat: 25.0470, lon: 121.5600 },
+                { title: "📸 Check Point 4：彩虹橋", desc: "基隆河畔紅橋。", lat: 25.0506, lon: 121.5768 }
+            ],
+            breakfast: "🍳 終點推薦：松山市場旁 無名傳統蛋餅"
+        },
+        {
+            name: "南區學術生態圈",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：台灣大學椰林大道", desc: "最高學府。", lat: 25.0173, lon: 121.5361 },
+                { title: "📸 Check Point 2：寶藏巖", desc: "歷史聚落與藝術。", lat: 25.0105, lon: 121.5323 },
+                { title: "📸 Check Point 3：紀州庵文學森林", desc: "日式百年建築。", lat: 25.0210, lon: 121.5190 },
+                { title: "📸 Check Point 4：剝皮寮歷史街區", desc: "清代紅磚街道。", lat: 25.0366, lon: 121.5020 }
+            ],
+            breakfast: "🍳 終點推薦：萬華 亞東甜不辣"
+        },
+        {
+            name: "信義時尚大暴走",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：台北 101 LOVE 雕塑", desc: "自拍聖地。", lat: 25.0336, lon: 121.5646 },
+                { title: "📸 Check Point 2：BELLAVITA", desc: "歐洲風情。", lat: 25.0398, lon: 121.5673 },
+                { title: "📸 Check Point 3：臺北大巨蛋", desc: "最新鮮地標。", lat: 25.0415, lon: 121.5586 },
+                { title: "📸 Check Point 4：微風廣場", desc: "時尚殿堂。", lat: 25.0460, lon: 121.5435 }
+            ],
+            breakfast: "🍳 終點推薦：周邊傳統飯糰"
+        },
+        {
+            name: "知識份子狂飆路線",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：師範大學", desc: "紅磚行政大樓。", lat: 25.0263, lon: 121.5276 },
+                { title: "📸 Check Point 2：台北植物園", desc: "吸收芬多精。", lat: 25.0322, lon: 121.5098 },
+                { title: "📸 Check Point 3：台大醫院舊館", desc: "文藝復興建築。", lat: 25.0402, lon: 121.5173 },
+                { title: "📸 Check Point 4：華山1914", desc: "文化園區。", lat: 25.0441, lon: 121.5294 }
+            ],
+            breakfast: "🍳 終點推薦：阜杭豆漿 (排得到的話！)"
+        },
+        {
+            name: "水岸迎風浪漫跑",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：客家文化主題公園", desc: "跨堤大平臺。", lat: 25.0215, lon: 121.5230 },
+                { title: "📸 Check Point 2：古亭河濱公園", desc: "心型裝置藝術。", lat: 25.0160, lon: 121.5220 },
+                { title: "📸 Check Point 3：馬場町紀念公園", desc: "歷史河岸廣場。", lat: 25.0200, lon: 121.4980 },
+                { title: "📸 Check Point 4：青年公園", desc: "遠足的回憶。", lat: 25.0240, lon: 121.5030 }
+            ],
+            breakfast: "🍳 終點推薦：南機場夜市 早市米粉湯"
+        },
+        {
+            name: "百貨宅砲大串聯",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：SOGO 忠孝館", desc: "東區繁華起點。", lat: 25.0415, lon: 121.5450 },
+                { title: "📸 Check Point 2：三創生活園區", desc: "宅宅聖地。", lat: 25.0445, lon: 121.5312 },
+                { title: "📸 Check Point 3：新光三越 站前店", desc: "經典摩天大樓。", lat: 25.0461, lon: 121.5152 },
+                { title: "📸 Check Point 4：京站時尚廣場", desc: "轉運樞紐。", lat: 25.0490, lon: 121.5175 }
+            ],
+            breakfast: "🍳 終點推薦：華陰街 脆皮鮮奶甜甜圈"
+        },
+        {
+            name: "博物館驚魂記",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：國立臺灣博物館", desc: "古希臘建築。", lat: 25.0428, lon: 121.5150 },
+                { title: "📸 Check Point 2：西門紅樓", desc: "百年八角樓。", lat: 25.0422, lon: 121.5064 },
+                { title: "📸 Check Point 3：鄉土教育中心", desc: "深度萬華歷史。", lat: 25.0360, lon: 121.5015 },
+                { title: "📸 Check Point 4：龍山寺", desc: "信仰中心。", lat: 25.0371, lon: 121.4999 }
+            ],
+            breakfast: "🍳 終點推薦：艋舺阿伯蛋包麵"
+        },
+        {
+            name: "向北直衝藝術祭",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：行天宮", desc: "宗教力量。", lat: 25.0630, lon: 121.5330 },
+                { title: "📸 Check Point 2：市立美術館", desc: "極簡白色建築。", lat: 25.0725, lon: 121.5245 },
+                { title: "📸 Check Point 3：大佳河濱公園", desc: "希望噴泉。", lat: 25.0740, lon: 121.5350 },
+                { title: "📸 Check Point 4：美麗華摩天輪", desc: "綠色巨輪。", lat: 25.0830, lon: 121.5560 }
+            ],
+            breakfast: "🍳 終點推薦：大直傳統飯糰"
+        },
+        {
+            name: "銀色巨球奇幻旅",
+            points: [
+                { title: "📍 起點：大安森林公園", desc: "暖身起跑！", lat: 25.0330, lon: 121.5358 },
+                { title: "📸 Check Point 1：建國高架橋下", desc: "躲太陽跑。", lat: 25.0450, lon: 121.5370 },
+                { title: "📸 Check Point 2：大稻埕霞海城隍廟", desc: "求好人緣。", lat: 25.0556, lon: 121.5100 },
+                { title: "📸 Check Point 3：臺北孔廟", desc: "儒家文化。", lat: 25.0730, lon: 121.5160 },
+                { title: "📸 Check Point 4：臺北表演藝術中心", desc: "吸睛銀色球體！", lat: 25.0880, lon: 121.5240 }
+            ],
+            breakfast: "🍳 終點推薦：士林 豐盛號"
+        }
+    ];
+
+    function generateRoute() {
+        const randomIndex = Math.floor(Math.random() * routes.length);
+        currentRoute = routes[randomIndex]; // 存儲當前路線
+        
+        let htmlContent = `<h2 style="color: #2f3542; border-bottom: 2px solid #ff6b6b; padding-bottom: 10px;">主題：${currentRoute.name}</h2>`;
+        
+        currentRoute.points.forEach(point => {
+            htmlContent += `
+                <div class="point">
+                    <div class="title">${point.title}</div>
+                    <div class="desc">${point.desc}</div>
+                </div>
+            `;
+        });
+        
+        htmlContent += `<div class="point breakfast">${currentRoute.breakfast}</div>`;
+        
+        const displayDiv = document.getElementById('routeDisplay');
+        const garminBtn = document.getElementById('garminBtn');
+        
+        displayDiv.style.display = 'none';
+        garminBtn.style.display = 'none';
+        
+        setTimeout(() => {
+            displayDiv.innerHTML = htmlContent;
+            displayDiv.style.display = 'block';
+            garminBtn.style.display = 'block'; // 抽完籤後顯示下載按鈕
+        }, 50);
+    }
+
+    // 產生 GPX 並觸發下載
+    function downloadGPX() {
+        if (!currentRoute) return;
+
+        // 建立 GPX XML 結構
+        let gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Urban Run Generator" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>${currentRoute.name}</name>
+  </metadata>
+  <rte>
+    <name>${currentRoute.name} 路線</name>`;
+
+        // 將每個打卡點加入路線 (Route) 中
+        currentRoute.points.forEach((point, index) => {
+            gpxContent += `
+    <rtept lat="${point.lat}" lon="${point.lon}">
+      <name>Point ${index}: ${point.title.replace(/📸|📍|Check Point \d：|起點：/g, '').trim()}</name>
+      <desc>${point.desc}</desc>
+    </rtept>`;
+        });
+
+        gpxContent += `
+  </rte>
+</gpx>`;
+
+        // 建立 Blob 物件並產生下載連結
+        const blob = new Blob([gpxContent], { type: 'application/gpx+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${currentRoute.name}.gpx`;
+        document.body.appendChild(a);
+        a.click();
+        
+        // 清理資源
+        setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }, 0);
+    }
+</script>
+</body>
+</html>
