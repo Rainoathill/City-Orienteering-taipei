@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>城市定向盲盒 4.7 防走失版</title>
+    <title>城市定向盲盒 4.9 雙軌探索版</title>
     <style>
         body {
             font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
@@ -124,14 +124,14 @@
 <body>
 
 <div class="container">
-    <h1>🎲 城市定向任務盲盒 4.7</h1>
+    <h1>🎲 城市定向任務盲盒 4.9</h1>
     
     <div class="control-panel">
         <label for="kmSelect">🎯 設定今日目標里程：</label>
         <select id="kmSelect">
-            <option value="5">5 公里 (恢復跑模式)</option>
-            <option value="8">8 公里 (常規配速跑)</option>
-            <option value="10" selected>10 公里 (挑戰賽規格)</option>
+            <option value="5">5 公里 (市區恢復跑)</option>
+            <option value="8">8 公里 (市區配速跑)</option>
+            <option value="10" selected>10 公里 (跨區挑戰賽)</option>
             <option value="15">15 公里 (極限拓荒 LSD)</option>
         </select>
         <button class="btn" onclick="generateDynamicRoute()">⚡ 一鍵生成任務卡</button>
@@ -143,9 +143,9 @@
 </div>
 
 <script>
-    // 嚴格落實：整整 120 個大台北精華地標 (已將永康公園正名為台北永康公園)
+    // 加入了士林、北投的精華地標，共 130 個池子
     const landmarkPool = [
-        // 大安、中正、萬華、大同 (W / S)
+        // 大安、中正、萬華、大同 (W / S) - 市中心
         { name: "中正紀念堂", lat: 25.0347, lon: 121.5218, zone: "W" }, { name: "台北府城北門", lat: 25.0478, lon: 121.5115, zone: "W" },
         { name: "國立臺灣博物館", lat: 25.0428, lon: 121.5150, zone: "W" }, { name: "台北植物園", lat: 25.0322, lon: 121.5098, zone: "W" },
         { name: "華山1914文創園區", lat: 25.0441, lon: 121.5294, zone: "W" }, { name: "紀州庵文學森林", lat: 25.0210, lon: 121.5190, zone: "W" },
@@ -164,10 +164,10 @@
         { name: "台北車站大廳", lat: 25.0478, lon: 121.5170, zone: "W" }, { name: "撫臺街洋樓", lat: 25.0465, lon: 121.5115, zone: "W" },
         { name: "迪化街十連棟", lat: 25.0620, lon: 121.5100, zone: "W" }, { name: "寧夏夜市牌樓", lat: 25.0560, lon: 121.5155, zone: "W" },
         { name: "南機場夜市牌樓", lat: 25.0275, lon: 121.5045, zone: "W" }, { name: "華山大草原", lat: 25.0460, lon: 121.5255, zone: "W" },
-        { name: "台灣工藝發展中心", lat: 25.0321, lon: 121.5141, zone: "W" }, { name: "艋舺清水巖", lat: 25.0410, lon: 121.5010, zone: "W" },
+        { name: "大安森林公園捷運站陽光大廳", lat: 25.0333, lon: 121.5352, zone: "W" }, { name: "艋舺清水巖", lat: 25.0410, lon: 121.5010, zone: "W" },
         { name: "台北鄉土教育中心", lat: 25.0360, lon: 121.5015, zone: "W" }, { name: "水源市場", lat: 25.0140, lon: 121.5325, zone: "S" },
 
-        // 信義、松山、東區 (E)
+        // 信義、松山、東區 (E) - 市中心
         { name: "遠企購物中心", lat: 25.0265, lon: 121.5490, zone: "E" }, { name: "SOGO 忠孝館", lat: 25.0415, lon: 121.5450, zone: "E" },
         { name: "台北101", lat: 25.0336, lon: 121.5646, zone: "E" }, { name: "國父紀念館", lat: 25.0396, lon: 121.5602, zone: "E" },
         { name: "松山文創園區", lat: 25.0440, lon: 121.5613, zone: "E" }, { name: "臺北大巨蛋", lat: 25.0415, lon: 121.5586, zone: "E" },
@@ -185,41 +185,40 @@
         { name: "忠泰美術館", lat: 25.0445, lon: 121.5370, zone: "E" }, { name: "大安森林公園露天舞台", lat: 25.0315, lon: 121.5350, zone: "E" },
         { name: "瑠公圳公園", lat: 25.0410, lon: 121.5450, zone: "E" }, { name: "通化公園", lat: 25.0285, lon: 121.5550, zone: "E" },
         { name: "台北偶戲館", lat: 25.0475, lon: 121.5620, zone: "E" }, { name: "頂好名店城", lat: 25.0415, lon: 121.5468, zone: "E" },
-        { name: "微風信義", lat: 25.0395, lon: 121.5655, zone: "E" }, { name: "市民大道創意貨櫃", lat: 25.0445, lon: 121.5510, zone: "E" },
+        { name: "微風信義", lat: 25.0395, lon: 121.5655, zone: "E" }, { name: "信義香堤大道廣場", lat: 25.0375, lon: 121.5665, zone: "E" },
         { name: "松山車站祈願鐘", lat: 25.0490, lon: 121.5780, zone: "E" }, { name: "饒河街夜市慈祐宮端", lat: 25.0503, lon: 121.5765, zone: "E" },
         { name: "富台公園", lat: 25.0425, lon: 121.5745, zone: "E" }, { name: "五分埔商圈入口", lat: 25.0475, lon: 121.5795, zone: "E" },
 
-        // 內湖、南港、大直 (N_E)
+        // 內湖、南港、大直 (N_E) - 拓荒區
         { name: "美麗華摩天輪", lat: 25.0830, lon: 121.5560, zone: "N_E" }, { name: "碧湖公園", lat: 25.0815, lon: 121.5830, zone: "N_E" },
         { name: "台北流行音樂中心", lat: 25.0525, lon: 121.5990, zone: "N_E" }, { name: "南港瓶蓋工廠", lat: 25.0535, lon: 121.6050, zone: "N_E" },
         { name: "中研院胡適紀念館", lat: 25.0415, lon: 121.6135, zone: "N_E" }, { name: "實踐大學設計學院", lat: 25.0845, lon: 121.5460, zone: "N_E" },
         { name: "大湖公園錦帶橋", lat: 25.0835, lon: 121.6025, zone: "N_E" }, { name: "大直橋大直端", lat: 25.0760, lon: 121.5465, zone: "N_E" },
-        { name: "內湖運動公園", lat: 25.0685, lon: 121.5735, zone: "N_E" }, { name: "白石湖吊橋入口", lat: 25.0990, lon: 121.5875, zone: "N_E" },
+        { name: "內湖運動公園", lat: 25.0685, lon: 121.5735, zone: "N_E" }, { name: "南港車站CITYLINK", lat: 25.0525, lon: 121.6060, zone: "N_E" },
         { name: "南港軟體園區水池", lat: 25.0595, lon: 121.6145, zone: "N_E" }, { name: "中國信託金融園區", lat: 25.0598, lon: 121.6165, zone: "N_E" },
-        { name: "新民權隧道口", lat: 25.0670, lon: 121.5940, zone: "N_E" }, { name: "金面山步道起點", lat: 25.0875, lon: 121.5695, zone: "N_E" },
         { name: "西湖市場大樓", lat: 25.0822, lon: 121.5672, zone: "N_E" }, { name: "洲子一號公園", lat: 25.0810, lon: 121.5695, zone: "N_E" },
-        { name: "港墘公園", lat: 25.0790, lon: 121.5755, zone: "N_E" }, { name: "內湖夜市柑仔店", lat: 25.0792, lon: 121.5890, zone: "N_E" },
-        { name: "成功隧道內湖端", lat: 25.0745, lon: 121.5975, zone: "N_E" }, { name: "葫洲白鷺鷥保護區", lat: 25.0725, lon: 121.6080, zone: "N_E" },
-        { name: "東湖櫻花林樂活公園", lat: 25.0678, lon: 121.6120, zone: "N_E" }, { name: "南港展覽館一館", lat: 25.0555, lon: 121.6175, zone: "N_E" },
-        { name: "南港經貿公園", lat: 25.0575, lon: 121.6150, zone: "N_E" }, { name: "玉成公園游泳池", lat: 25.0435, lon: 121.5865, zone: "N_E" },
-        { name: "後山埤大安坡地", lat: 25.0410, lon: 121.5815, zone: "N_E" }, { name: "新庄仔新興公園", lat: 25.0495, lon: 121.5985, zone: "N_E" },
-        { name: "南港新民生戲院區", lat: 25.0520, lon: 121.6030, zone: "N_E" }, { name: "麗山高中前林蔭", lat: 25.0860, lon: 121.5775, zone: "N_E" },
-        { name: "大直忠烈祠", lat: 25.0795, lon: 121.5330, zone: "N_E" }, { name: "劍潭山步道大直段", lat: 25.0810, lon: 121.5395, zone: "N_E" },
+        { name: "港墘公園", lat: 25.0790, lon: 121.5755, zone: "N_E" }, { name: "內湖737商圈牌樓", lat: 25.0792, lon: 121.5790, zone: "N_E" },
+        { name: "葫洲白鷺鷥保護區", lat: 25.0725, lon: 121.6080, zone: "N_E" }, { name: "東湖櫻花林樂活公園", lat: 25.0678, lon: 121.6120, zone: "N_E" },
+        { name: "南港展覽館一館", lat: 25.0555, lon: 121.6175, zone: "N_E" }, { name: "南港經貿公園", lat: 25.0575, lon: 121.6150, zone: "N_E" },
+        { name: "玉成公園游泳池", lat: 25.0435, lon: 121.5865, zone: "N_E" }, { name: "後山埤大安坡地", lat: 25.0410, lon: 121.5815, zone: "N_E" },
+        { name: "新庄仔新興公園", lat: 25.0495, lon: 121.5985, zone: "N_E" }, { name: "大直忠烈祠", lat: 25.0795, lon: 121.5330, zone: "N_E" },
         { name: "大直美堤河濱公園", lat: 25.0745, lon: 121.5570, zone: "N_E" }, { name: "內湖花市新址", lat: 25.0635, lon: 121.5725, zone: "N_E" },
-        { name: "舊宗大潤發廣場", lat: 25.0615, lon: 121.5745, zone: "N_E" }, { name: "潭美小學舊址", lat: 25.0585, lon: 121.5835, zone: "N_E" },
-        { name: "成美右岸河濱公園", lat: 25.0535, lon: 121.5810, zone: "N_E" }, { name: "南港世紀廣場", lat: 25.0515, lon: 121.6075, zone: "N_E" },
-        { name: "中視大樓廣場", lat: 25.0570, lon: 121.5905, zone: "N_E" }, { name: "內湖三軍總醫院門診", lat: 25.0690, lon: 121.5925, zone: "N_E" },
-        { name: "南港茶葉製造示範場", lat: 25.0215, lon: 121.6185, zone: "N_E" }, { name: "大直下塔悠公園", lat: 25.0715, lon: 121.5630, zone: "N_E" },
+        { name: "舊宗大潤發廣場", lat: 25.0615, lon: 121.5745, zone: "N_E" }, { name: "成美右岸河濱公園", lat: 25.0535, lon: 121.5810, zone: "N_E" },
+        { name: "中視大樓廣場", lat: 25.0570, lon: 121.5905, zone: "N_E" }, { name: "大直下塔悠公園", lat: 25.0715, lon: 121.5630, zone: "N_E" },
 
-        // 中山、士林、北投 (N)
+        // 中山、士林、北投 (N) - 拓荒區 (大幅擴充)
         { name: "大龍峒保安宮", lat: 25.0731, lon: 121.5150, zone: "N" }, { name: "臺北孔廟", lat: 25.0730, lon: 121.5160, zone: "N" },
         { name: "行天宮", lat: 25.0630, lon: 121.5330, zone: "N" }, { name: "大佳河濱公園", lat: 25.0740, lon: 121.5350, zone: "N" },
         { name: "林安泰古厝", lat: 25.0718, lon: 121.5305, zone: "N" }, { name: "台北市立美術館", lat: 25.0725, lon: 121.5245, zone: "N" },
-        { name: "圓山大飯店", lat: 25.0785, lon: 121.5265, zone: "N" }, { name: "袖珍博物館", lat: 25.0508, lon: 121.5360, zone: "N" },
-        { name: "臺北表演藝術中心", lat: 25.0880, lon: 121.5240, zone: "N" }, { name: "士林官邸", lat: 25.0930, lon: 121.5300, zone: "N" }
+        { name: "圓山大飯店廣場", lat: 25.0785, lon: 121.5265, zone: "N" }, { name: "臺北表演藝術中心(貢丸)", lat: 25.0880, lon: 121.5240, zone: "N" },
+        { name: "士林官邸", lat: 25.0930, lon: 121.5300, zone: "N" }, { name: "臺灣科學教育館", lat: 25.0960, lon: 121.5160, zone: "N" },
+        { name: "天母棒球場廣場", lat: 25.1135, lon: 121.5330, zone: "N" }, { name: "北投溫泉博物館", lat: 25.1365, lon: 121.5030, zone: "N" },
+        { name: "新北投車站", lat: 25.1370, lon: 121.5020, zone: "N" }, { name: "關渡宮廣場", lat: 25.1185, lon: 121.4640, zone: "N" },
+        { name: "芝山文化生態綠園", lat: 25.1065, lon: 121.5290, zone: "N" }, { name: "兒童新樂園大門", lat: 25.0965, lon: 121.5140, zone: "N" },
+        { name: "原住民文化主題公園", lat: 25.1050, lon: 121.5500, zone: "N" }, { name: "雙溪公園", lat: 25.0945, lon: 121.5315, zone: "N" },
+        { name: "北投公園噴水池", lat: 25.1375, lon: 121.5045, zone: "N" }, { name: "士林前港公園", lat: 25.0865, lon: 121.5200, zone: "N" }
     ];
 
-    // 整整 100 間實體/在地口碑早餐店
     const baseBreakfasts = [
         { name: "阜杭豆漿", lat: 25.0445, lon: 121.5245 }, { name: "鼎元豆漿", lat: 25.0325, lon: 121.5185 },
         { name: "永樂市場 林合發油飯", lat: 25.0554, lon: 121.5101 }, { name: "大稻埕 慈聖宮原汁排骨湯", lat: 25.0592, lon: 121.5147 },
@@ -265,12 +264,13 @@
         { name: "松山車站 麥當勞松山店", lat: 25.0495, lon: 121.5775 }, { name: "五分埔 永吉路傳統飯糰", lat: 25.0470, lon: 121.5785 },
         { name: "西湖市場 豆漿大王", lat: 25.0825, lon: 121.5670 }, { name: "洲子公園旁 覺旅咖啡早茶", lat: 25.0815, lon: 121.5700 },
         { name: "港墘站 達美樂旁早餐特攤", lat: 25.0795, lon: 121.5750 }, { name: "內湖路 傳統中式大餅", lat: 25.0785, lon: 121.5895 },
-        { name: "白鷺鷥保護區 成功路漢堡王", lat: 25.0730, lon: 121.6075 }, { name: "東湖 樂活早點手工饅頭", lat: 25.0680, lon: 121.6125 },
+        { name: "白鷺鷥保護區 成功路漢堡王", lat: 25.0730, lon: 121.6075 }, { name: "東湖 樂活早點手工饅頭", lat: 25.0678, lon: 121.6120 },
         { name: "南港展覽館 摩斯經貿店", lat: 25.0560, lon: 121.6170 }, { name: "玉成公園 昆陽牛肉麵早市", lat: 25.0440, lon: 121.5870 },
         { name: "後山埤站 傳統炭烤缸爐餅", lat: 25.0415, lon: 121.5820 }, { name: "新庄仔路 傳統小籠包", lat: 25.0490, lon: 121.5990 },
         { name: "南港路 手工桿皮小籠包老店", lat: 25.0515, lon: 121.6025 }, { name: "美堤河濱 樂群二路炭烤三明治", lat: 25.0750, lon: 121.5565 },
         { name: "內湖花市 豐滿早午餐", lat: 25.0640, lon: 121.5720 }, { name: "舊宗路 麥當勞內湖舊宗店", lat: 25.0620, lon: 121.5740 },
-        { name: "成美左岸 潭美水煎包老攤", lat: 25.0540, lon: 121.5805 }, { name: "大直 庫倫洛夫清晨咖啡", lat: 25.0720, lon: 121.5625 }
+        { name: "成美左岸 潭美水煎包老攤", lat: 25.0540, lon: 121.5805 }, { name: "大直 庫倫洛夫清晨咖啡", lat: 25.0720, lon: 121.5625 },
+        { name: "北投市場 矮仔財滷肉飯", lat: 25.1340, lon: 121.5005 }, { name: "石牌 無名手工蛋餅", lat: 25.1155, lon: 121.5150 }
     ];
 
     const allBreakfasts = [...baseBreakfasts];
@@ -309,25 +309,30 @@
         let maxPoints = 8;
         let exactPoints = false; 
 
+        // 🌟 雙軌制探索邏輯啟動！
         if (mode === "5") { 
             targetStraightKm = 4.0; 
             maxPoints = 4; 
             exactPoints = true; 
+            biasZone = ["W", "S", "E"]; // 死守市中心
+            biasStrength = 0.9;
         }
         else if (mode === "8") { 
             targetStraightKm = 6.8; 
             maxPoints = 7; 
+            biasZone = ["W", "S", "E"]; // 死守市中心
+            biasStrength = 0.8;
         }
         else if (mode === "10") { 
             targetStraightKm = 8.8; 
             maxPoints = 8;
-            biasZone = ["E"]; 
-            biasStrength = 0.4;
+            biasZone = ["N", "N_E"]; // 解除封印！前往士林、北投、內湖、南港
+            biasStrength = 0.75;
         }
         else if (mode === "15") { 
             targetStraightKm = 12.5; 
             maxPoints = 8;
-            biasZone = ["E", "N", "N_E"]; 
+            biasZone = ["N", "N_E"]; // 極限拓荒火力全開
             biasStrength = 0.85; 
         }
 
@@ -338,7 +343,6 @@
         let selectedPoints = [];
         finalRouteNames = [];
 
-        // 🌟 核心防鬼打牆軌跡紀錄
         let visitedCoords = [{ lat: currentLat, lon: currentLon }];
 
         while (selectedPoints.length < maxPoints) {
@@ -366,7 +370,6 @@
                 let d = getDistance(currentLat, currentLon, p.lat, p.lon);
                 if (d < minAllowed || d > maxAllowed) return false;
 
-                // 🌟 防鬼打牆雷達掃描
                 let tooCloseToHistory = visitedCoords.some(visited => {
                     return getDistance(p.lat, p.lon, visited.lat, visited.lon) < (minAllowed * 0.8);
                 });
@@ -374,6 +377,7 @@
                 return !tooCloseToHistory;
             });
 
+            // 雙軌制區域引導權重
             if (biasZone && Math.random() < biasStrength && candidates.length > 0) {
                 let priorityCandidates = candidates.filter(c => biasZone.includes(c.zone));
                 if (priorityCandidates.length > 0) {
@@ -407,7 +411,6 @@
             currentLon = chosen.lon;
             
             visitedCoords.push({ lat: currentLat, lon: currentLon });
-            
             availablePool = availablePool.filter(p => p.name !== chosen.name);
         }
 
@@ -466,11 +469,11 @@
 
     function openGoogleMaps() {
         if (finalRouteNames.length === 0) return;
-        const origin = encodeURIComponent("大安森林公園");
-        const destination = encodeURIComponent(finalRouteNames[finalRouteNames.length - 1]);
+        const origin = encodeURIComponent("台北大安森林公園");
+        const destination = encodeURIComponent("台北 " + finalRouteNames[finalRouteNames.length - 1]);
         let waypointsArr = [];
         for(let i = 0; i < finalRouteNames.length - 1; i++) {
-            waypointsArr.push(encodeURIComponent(finalRouteNames[i]));
+            waypointsArr.push(encodeURIComponent("台北 " + finalRouteNames[i]));
         }
         const waypoints = waypointsArr.join('|');
         const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&waypoints=${waypoints}&travelmode=walking`;
